@@ -1,15 +1,244 @@
-<!doctype html>
-<html>
+
+<!DOCTYPE html>
+<html lang="en">
 <head>
-<title> rom rom bhai ommm </title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Knowledge for Class 6</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#f1f5f9;color:#172554}
+header{background:#172554;color:white;text-align:center;padding:30px 15px}
+header h1{font-size:30px}
+nav{background:#1d4ed8;padding:12px;text-align:center}
+nav button{background:transparent;color:white;margin:4px}
+main{max-width:1000px;margin:auto;padding:20px}
+button{background:#2563eb;color:white;border:0;border-radius:7px;padding:11px;cursor:pointer}
+input,textarea,select{width:100%;padding:12px;margin:8px 0;border:1px solid #cbd5e1;border-radius:8px}
+textarea{min-height:120px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.card{background:white;padding:18px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #0001}
+.card img{width:100%;max-height:200px;object-fit:cover;border-radius:8px}
+.hidden{display:none}
+.tag{color:#2563eb;font-weight:bold}
+footer{background:#172554;color:white;text-align:center;padding:25px;margin-top:30px}
+</style>
 </head>
 <body>
-<h1> bhai mai gagan hu </h1>
-<h2> hilooo bhaiyo </h2>
-<h3> 676767 bolo bhai </h3>
-<h4> hilo again </h4>
-<h5> not again </h5>
-<h6> plz </h6>
+
+<header>
+<h1>📚 Knowledge for Class 6</h1>
+<p>Learn • Share • Discover</p>
+<p>Knowledge is for everyone!</p>
+</header>
+
+<nav>
+<button onclick="show('home')">Home</button>
+<button onclick="show('subjects')">Subjects</button>
+<button onclick="show('submit')">Submit Article</button>
+<button onclick="show('leaderboard')">Leaderboard</button>
+<button onclick="show('admin')">Admin</button>
+</nav>
+
+<main>
+
+<section id="home">
+<h2>Welcome to our Knowledge Community!</h2>
+<p>Discover interesting facts and educational articles.</p>
+<input id="search" placeholder="🔍 Search articles..." oninput="render()">
+<h2>Published Articles</h2>
+<div id="articles" class="grid"></div>
+</section>
+
+<section id="subjects" class="hidden">
+<h2>Explore Subjects</h2>
+<div class="grid" id="subjectList"></div>
+</section>
+
+<section id="submit" class="hidden">
+<h2>✍️ Submit Your Knowledge</h2>
+<div class="card">
+<input id="author" placeholder="Your name">
+<input id="title" placeholder="Article title">
+<select id="category">
+<option>Science</option>
+<option>Mathematics</option>
+<option>Social Science</option>
+<option>English</option>
+<option>Computer</option>
+<option>General Knowledge</option>
+</select>
+<input id="image" placeholder="Image URL (optional)">
+<textarea id="content" placeholder="Write your article here..."></textarea>
+<button onclick="submitArticle()">Submit for approval</button>
+<p id="message"></p>
+</div>
+</section>
+
+<section id="leaderboard" class="hidden">
+<h2>🏆 Leaderboard</h2>
+<div id="ranking"></div>
+</section>
+
+<section id="admin" class="hidden">
+<h2>👑 Admin Dashboard</h2>
+<div class="card">
+<input type="password" id="adminPassword" placeholder="Admin password">
+<button onclick="login()">Login</button>
+<p id="loginMessage"></p>
+</div>
+<div id="panel" class="hidden">
+<h3>Pending articles</h3>
+<div id="pending"></div>
+<h3>Published articles</h3>
+<div id="published"></div>
+</div>
+</section>
+
+</main>
+
+<footer>
+<h3>Knowledge for Class 6</h3>
+<p>Keep Learning. Keep Sharing.</p>
+<p>© 2026</p>
+</footer>
+
+<script>
+const subjects=["Science","Mathematics","Social Science","English","Computer","General Knowledge"];
+
+const initial=[
+{id:1,title:"What is Photosynthesis?",category:"Science",author:"Admin",content:"Photosynthesis is the process by which green plants make food using sunlight, water and carbon dioxide.",image:"",likes:0,comments:[],approved:true},
+{id:2,title:"What is a Prime Number?",category:"Mathematics",author:"Admin",content:"A prime number has exactly two factors: 1 and itself.",image:"",likes:0,comments:[],approved:true},
+{id:3,title:"What is the Solar System?",category:"Social Science",author:"Admin",content:"The Solar System consists of the Sun and objects that orbit it.",image:"",likes:0,comments:[],approved:true}
+];
+
+let posts=JSON.parse(localStorage.getItem("kf6posts"))||initial;
+let liked=JSON.parse(localStorage.getItem("kf6likes"))||[];
+let logged=false;
+
+function save(){
+localStorage.setItem("kf6posts",JSON.stringify(posts));
+localStorage.setItem("kf6likes",JSON.stringify(liked));
+}
+
+function safe(s){
+return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function show(id){
+document.querySelectorAll("main section").forEach(x=>x.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+if(id==="subjects")renderSubjects();
+if(id==="leaderboard")renderLeaderboard();
+if(id==="admin")refreshAdmin();
+render();
+}
+
+function render(){
+let q=document.getElementById("search")?.value.toLowerCase()||"";
+let list=posts.filter(p=>p.approved&&(p.title+" "+p.category+" "+p.content).toLowerCase().includes(q));
+document.getElementById("articles").innerHTML=list.map(p=>`
+<div class="card">
+${p.image?`<img src="${safe(p.image)}" alt="Article image">`:""}
+<span class="tag">${safe(p.category)}</span>
+<h3>${safe(p.title)}</h3>
+<p>${safe(p.content)}</p>
+<small>By ${safe(p.author)}</small>
+<p><button onclick="like(${p.id})">❤️ ${p.likes}</button>
+<button onclick="comment(${p.id})">💬 ${p.comments.length}</button></p>
+<div id="comments${p.id}"></div>
+</div>`).join("")||"No articles found.";
+}
+
+function submitArticle(){
+let author=document.getElementById("author").value.trim();
+let title=document.getElementById("title").value.trim();
+let content=document.getElementById("content").value.trim();
+let image=document.getElementById("image").value.trim();
+if(!author||!title||!content)return alert("Fill in all required fields.");
+if(image&&!/^https?:\/\//i.test(image))return alert("Enter a valid image URL.");
+posts.push({id:Date.now(),author,title,content,image,category:document.getElementById("category").value,likes:0,comments:[],approved:false});
+save();
+document.getElementById("message").innerText="Submitted! Waiting for admin approval.";
+["author","title","content","image"].forEach(x=>document.getElementById(x).value="");
+}
+
+function like(id){
+if(liked.includes(id))return alert("Already liked on this browser!");
+let p=posts.find(x=>x.id===id);
+p.likes++;
+liked.push(id);
+save();render();
+}
+
+function comment(id){
+let p=posts.find(x=>x.id===id);
+let area=document.getElementById("comments"+id);
+area.innerHTML=`
+<input id="cn${id}" placeholder="Your name">
+<input id="ct${id}" placeholder="Write a comment">
+<button onclick="addComment(${id})">Post comment</button>
+${p.comments.map(c=>`<p><b>${safe(c.name)}:</b> ${safe(c.text)}</p>`).join("")}`;
+}
+
+function addComment(id){
+let name=document.getElementById("cn"+id).value.trim();
+let text=document.getElementById("ct"+id).value.trim();
+if(!name||!text)return alert("Enter your name and comment.");
+posts.find(x=>x.id===id).comments.push({name,text});
+save();comment(id);
+}
+
+function renderSubjects(){
+document.getElementById("subjectList").innerHTML=subjects.map(s=>`
+<div class="card"><h3>📚 ${s}</h3><button onclick="filterSubject('${s}')">View articles</button></div>`).join("");
+}
+
+function filterSubject(s){
+show("home");
+document.getElementById("search").value=s;
+render();
+}
+
+function renderLeaderboard(){
+let scores={};
+posts.filter(p=>p.approved).forEach(p=>scores[p.author]=(scores[p.author]||0)+p.likes);
+document.getElementById("ranking").innerHTML=Object.entries(scores).sort((a,b)=>b[1]-a[1]).map((x,i)=>`<div class="card">🏆 ${i+1}. ${safe(x[0])} — ${x[1]} likes</div>`).join("")||"No scores yet.";
+}
+
+function login(){
+if(document.getElementById("adminPassword").value==="ChangeThis123!"){
+logged=true;
+document.getElementById("panel").classList.remove("hidden");
+refreshAdmin();
+document.getElementById("loginMessage").innerText="Demo admin unlocked.";
+}else document.getElementById("loginMessage").innerText="Incorrect password.";
+}
+
+function refreshAdmin(){
+if(!logged)return;
+document.getElementById("pending").innerHTML=posts.filter(p=>!p.approved).map(p=>`
+<div class="card"><h3>${safe(p.title)}</h3><p>${safe(p.content)}</p>
+<button onclick="approve(${p.id})">Approve</button>
+<button onclick="removePost(${p.id})">Reject</button></div>`).join("")||"No pending articles.";
+document.getElementById("published").innerHTML=posts.filter(p=>p.approved).map(p=>`
+<div class="card">${safe(p.title)} <button onclick="removePost(${p.id})">Delete</button></div>`).join("");
+}
+
+function approve(id){
+posts.find(p=>p.id===id).approved=true;
+save();refreshAdmin();render();
+}
+
+function removePost(id){
+if(!confirm("Delete this article?"))return;
+posts=posts.filter(p=>p.id!==id);
+save();refreshAdmin();render();
+}
+
+render();
+</script>
 </body>
 </html>
+
 
